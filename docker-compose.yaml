@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  db:
+    image: docker.io/library/postgres:16
+    container_name: podstatus-db
+    environment:
+      POSTGRES_USER: podstatus
+      POSTGRES_PASSWORD: podstatuspass
+      POSTGRES_DB: podstatus_db
+    volumes:
+      - podstatus-db-data:/var/lib/postgresql/data
+    ports:
+      # utile seulement si tu veux te connecter en direct en local
+      - "5432:5432"
+
+  backend:
+    build:
+      context: ./backend
+    image: podstatus-backend
+    container_name: podstatus-backend
+    environment:
+      DB_HOST: db
+      DB_NAME: podstatus_db
+      DB_USER: podstatus
+      DB_PASSWORD: podstatuspass
+    depends_on:
+      - db
+    ports:
+      - "8002:8002"
+
+  worker:
+    build:
+      context: ./worker
+    image: podstatus-worker
+    container_name: podstatus-worker
+    environment:
+      DB_HOST: db
+      DB_NAME: podstatus_db
+      DB_USER: podstatus
+      DB_PASSWORD: podstatuspass
+      CHECK_INTERVAL_SECONDS: 30
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+    image: podstatus-frontend
+    container_name: podstatus-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8090:80"
+
+volumes:
+  podstatus-db-data:

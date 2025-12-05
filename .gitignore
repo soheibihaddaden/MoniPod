@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.sqlite3
+
+# VSCode / IDE
+.vscode/
+.idea/
+
+# Pods / conteneurs / logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

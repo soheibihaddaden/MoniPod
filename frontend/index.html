@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Monipod - Status</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --border: #e4e6ed;
+      --primary: #1f6feb;
+      --primary-dark: #134fc4;
+      --text: #1f2933;
+      --muted: #6b7280;
+      --success: #1f9d55;
+      --danger: #e11d48;
+      --shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+    }
+    body {
+      font-family: "Nunito", "Segoe UI", "Trebuchet MS", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 10% 20%, rgba(31, 111, 235, 0.08) 0, rgba(31, 111, 235, 0) 30%),
+                  radial-gradient(circle at 80% 0%, rgba(225, 29, 72, 0.07) 0, rgba(225, 29, 72, 0) 28%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 22px;
+    }
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 3rem 2.5rem 4rem;
+    }
+    h1 { margin: 0 0 1.2rem; letter-spacing: -0.5px; font-size: 38px; }
+    h2 { margin: 0 0 1.05rem; font-size: 26px; }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.4rem;
+      margin-bottom: 1rem;
+    }
+    .subline {
+      color: var(--muted);
+      margin: 0.45rem 0 1.8rem;
+      font-size: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 1.9rem 2rem;
+      margin-bottom: 1.6rem;
+    }
+    .card h2 { margin-top: 0.3rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 1.6rem;
+      align-items: start;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1.15rem 1.45rem;
+      background: var(--primary);
+      color: white;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      font-size: 20px;
+      min-width: 150px;
+      transition: transform 0.08s ease, background 0.2s ease;
+    }
+    .btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-delete {
+      background: #f44336;
+      min-width: auto;
+      padding: 0.8rem 1.1rem;
+      font-size: 18px;
+    }
+    .btn-delete:hover { background: #d32f2f; transform: translateY(-1px); }
+    form {
+      width: 100%;
+      display: grid;
+      gap: 1rem;
+    }
+    label { display: block; font-weight: 800; font-size: 17px; color: var(--text); }
+    input[type="text"], select {
+      width: 100%;
+      padding: 1.1rem 1.15rem;
+      font-size: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      transition: border 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(31, 111, 235, 0.15);
+      background: white;
+    }
+    .form-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-top: 0.25rem;
+    }
+    .form-row input[type="checkbox"] {
+      width: 26px;
+      height: 26px;
+      accent-color: var(--primary);
+    }
+    .controls {
+      margin-top: 0.3rem;
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 18px;
+    }
+    .controls .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      min-width: 260px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 18px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 1.1rem 1rem;
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 800; background: #f7f8fb; }
+    tr:hover td { background: #f9fbff; }
+    .UP { color: var(--success); font-weight: 900; }
+    .DOWN { color: var(--danger); font-weight: 900; }
+    .loading { opacity: 0.7; }
+    tr.down-row { background: #fff4f6; }
+    @media (max-width: 640px) {
+      .btn { width: 100%; }
+      .controls { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hero">
+      <div>
+        <h1>Monipod · Statut des services</h1>
+        <p id="info" class="subline loading">Chargement du status...</p>
+      </div>
+      <button id="refresh" class="btn">Rafraîchir</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Ajouter un service</h2>
+        <form id="service-form">
+          <label>Nom
+            <input type="text" id="name" required>
+          </label>
+          <label>URL
+            <input type="text" id="url" required placeholder="https://exemple.com/health">
+          </label>
+          <div class="form-row">
+            <input type="checkbox" id="is_active" checked>
+            <span>Actif</span>
+          </div>
+          <div>
+            <button type="submit" class="btn" style="margin-top: 0.3rem;">Ajouter</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Filtrer et trier</h2>
+        <div class="controls">
+          <div class="field">
+            <label for="filter-status">Filtre statut</label>
+            <select id="filter-status">
+              <option value="all">Tous</option>
+              <option value="UP">UP</option>
+              <option value="DOWN">DOWN</option>
+            </select>
+          </div>
+
+          <div class="field" style="flex:1;">
+            <label for="filter-name">Nom/URL</label>
+            <input type="text" id="filter-name" placeholder="ex: google ou example.com">
+          </div>
+
+          <button id="sort-latency" class="btn" style="margin-top: 0.05rem;">Trier par latence</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Services et status</h2>
+      <table id="status-table" style="display:none;">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nom</th>
+            <th>URL</th>
+            <th>Actif</th>
+            <th>Statut</th>
+            <th>Latence (ms)</th>
+            <th>Dernier check</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="status-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+   <script>
+    let lastData = [];
+    let latencyAsc = true;
+
+    function renderTable() {
+      const info = document.getElementById("info");
+      const table = document.getElementById("status-table");
+      const tbody = document.getElementById("status-body");
+      const filterSelect = document.getElementById("filter-status");
+      const filterName = document.getElementById("filter-name").value.trim().toLowerCase();
+
+      let data = [...lastData];
+
+      if (filterSelect.value !== "all") {
+        data = data.filter(row => (row.status || "N/A") === filterSelect.value);
+      }
+
+      if (filterName) {
+        data = data.filter(row =>
+          (row.name || "").toLowerCase().includes(filterName) ||
+          (row.url || "").toLowerCase().includes(filterName)
+        );
+      }
+
+      if (!latencyAsc) {
+        data.sort((a, b) => {
+          const la = a.latency_ms ?? Infinity;
+          const lb = b.latency_ms ?? Infinity;
+          return la - lb;
+        });
+      }
+
+      tbody.innerHTML = "";
+      data.forEach(row => {
+        const tr = document.createElement("tr");
+
+        if (row.status === "DOWN") {
+          tr.classList.add("down-row");
+        }
+
+        function td(text) {
+          const cell = document.createElement("td");
+          cell.textContent = text ?? "";
+          return cell;
+        }
+
+        tr.appendChild(td(row.id));
+        tr.appendChild(td(row.name));
+        tr.appendChild(td(row.url));
+        tr.appendChild(td(row.is_active ? "Oui" : "Non"));
+
+        const statusTd = td(row.status || "N/A");
+        if (row.status) statusTd.className = row.status;
+        tr.appendChild(statusTd);
+
+        tr.appendChild(td(row.latency_ms != null ? row.latency_ms : "-"));
+        tr.appendChild(td(row.checked_at || "-"));
+
+        const actionTd = document.createElement("td");
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Supprimer";
+        delBtn.className = "btn btn-delete";
+        delBtn.addEventListener("click", () => deleteService(row.id));
+        actionTd.appendChild(delBtn);
+        tr.appendChild(actionTd);
+
+        tbody.appendChild(tr);
+      });
+
+      table.style.display = data.length ? "table" : "none";
+      info.classList.remove("loading");
+    }
+
+    async function loadStatus() {
+      const info = document.getElementById("info");
+      info.textContent = "Chargement du status...";
+      info.classList.add("loading");
+
+      try {
+        const resp = await fetch("/api/status");
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        lastData = await resp.json();
+
+        renderTable();
+        info.textContent = "Dernière mise à jour : " + new Date().toLocaleTimeString();
+      } catch (e) {
+        console.error(e);
+        info.textContent = "Erreur lors du chargement du status : " + e;
+      }
+    }
+
+    async function runFullRefresh() {
+      const btn = document.getElementById("refresh");
+      const info = document.getElementById("info");
+      const previousLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Check en cours...";
+      info.textContent = "Check en cours...";
+      info.classList.add("loading");
+
+      try {
+        const resp = await fetch("/api/status/refresh", { method: "POST" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        await loadStatus();
+      } catch (e) {
+        console.error(e);
+        info.textContent = "Erreur lors du check : " + e;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = previousLabel;
+      }
+    }
+
+    async function deleteService(id) {
+      if (!confirm("Supprimer ce service ?")) return;
+      const resp = await fetch(`/api/services/${id}`, { method: "DELETE" });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        alert("Erreur: " + (err.error || resp.status));
+        return;
+      }
+      await loadStatus();
+    }
+
+    document.getElementById("service-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const url = document.getElementById("url").value.trim();
+      const is_active = document.getElementById("is_active").checked;
+
+      if (!name || !url) {
+        alert("Nom et URL sont obligatoires");
+        return;
+      }
+
+      const resp = await fetch("/api/services", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, url, is_active })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        alert("Erreur: " + (err.error || resp.status));
+        return;
+      }
+
+      document.getElementById("name").value = "";
+      document.getElementById("url").value = "";
+      document.getElementById("is_active").checked = true;
+
+      await loadStatus();
+    });
+
+    document.getElementById("filter-status").addEventListener("change", renderTable);
+    document.getElementById("filter-name").addEventListener("input", renderTable);
+    document.getElementById("sort-latency").addEventListener("click", () => {
+      latencyAsc = !latencyAsc;
+      renderTable();
+    });
+
+    document.getElementById("refresh").addEventListener("click", runFullRefresh);
+
+    loadStatus();
+    setInterval(loadStatus, 30000);
+  </script>
+
+
+</body>
+</html>
