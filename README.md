@@ -8,7 +8,7 @@
 
 Monipod est un mini outil de supervision d’uptime pour sites web / API. Il enregistre les checks en base, expose un tableau de bord web et permet d’ajouter / supprimer des services à surveiller.
 
-![Interface Monipod](frontend/screenshot.png)
+![Interface Monipod](assets/inteface.png)
 
 ## Architecture rapide
 
