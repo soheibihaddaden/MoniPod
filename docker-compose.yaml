@@ -11,7 +11,7 @@ services:
     volumes:
       - podstatus-db-data:/var/lib/postgresql/data
     ports:
-      # utile seulement si tu veux te connecter en direct en local
+     
       - "5432:5432"
 
   backend:
