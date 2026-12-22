@@ -1,8 +1,8 @@
 # Monipod
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-2.x-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Nginx](https://img.shields.io/badge/Nginx-1.x-009639?logo=nginx&logoColor=white)](https://nginx.org/)
 [![Container](https://img.shields.io/badge/Podman%20%2F%20Docker-ready-772953?logo=podman&logoColor=white)](https://podman.io/)
 
@@ -28,12 +28,12 @@ Monipod est un mini outil de supervision d’uptime pour sites web / API. Il enr
 
 ### Avec podman-compose (par défaut dans ce repo)
 ```bash
-podman-compose up -d
+podman-compose up -d --build
 ```
 
-### Avec docker-compose
+### Avec Docker Compose
 ```bash
-docker-compose up -d
+docker compose up -d --build
 ```
 
 Ensuite ouvrez `http://localhost:8090/index.html`.
@@ -48,8 +48,9 @@ Ensuite ouvrez `http://localhost:8090/index.html`.
 - `GET /api/status` : liste des services avec dernier check.
 - `POST /api/status/refresh` : lance un check immédiat de tous les services actifs.
 - `GET /api/services` : liste des services.
-- `POST /api/services` : ajoute un service `{ name, url, is_active }`.
+- `POST /api/services` : ajoute un service `{ name, url, is_active }` (l’URL doit commencer par `http://` ou `https://`).
 - `DELETE /api/services/:id` : supprime un service (et son historique).
+- `GET /api/services/:id/checks?limit=50` : historique des checks d’un service (500 au maximum).
 
 ## Développement local
 
@@ -65,7 +66,7 @@ pip install -r requirements.txt
 python worker.py
 ```
 
-Lancez PostgreSQL en local ou via `docker-compose`/`podman-compose` pour que backend/worker puissent se connecter.
+Lancez d’abord PostgreSQL, par exemple avec `docker compose up -d db` : il écoute sur `localhost:5432`, l’hôte utilisé par défaut par le backend et le worker.
 
 ## Structure du projet
 
@@ -73,7 +74,6 @@ Lancez PostgreSQL en local ou via `docker-compose`/`podman-compose` pour que bac
 - `frontend/` : assets statiques et conf Nginx.
 - `worker/` : checker périodique.
 - `docker-compose.yaml` : orchestration des services (db, backend, worker, frontend).
-- `architecture.pdf` : schéma haut niveau (si présent).
 
 ## Notes
 
