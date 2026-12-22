@@ -1,9 +1,8 @@
-version: "3.8"
-
 services:
   db:
     image: docker.io/library/postgres:16
     container_name: podstatus-db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: podstatus
       POSTGRES_PASSWORD: podstatuspass
@@ -11,29 +10,43 @@ services:
     volumes:
       - podstatus-db-data:/var/lib/postgresql/data
     ports:
-     
-      - "5432:5432"
+      # Accessible depuis la machine locale uniquement (développement).
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U podstatus -d podstatus_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   backend:
     build:
       context: ./backend
     image: podstatus-backend
     container_name: podstatus-backend
+    restart: unless-stopped
     environment:
       DB_HOST: db
       DB_NAME: podstatus_db
       DB_USER: podstatus
       DB_PASSWORD: podstatuspass
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     ports:
       - "8002:8002"
+    healthcheck:
+      # /health répond une fois les tables créées.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   worker:
     build:
       context: ./worker
     image: podstatus-worker
     container_name: podstatus-worker
+    restart: unless-stopped
     environment:
       DB_HOST: db
       DB_NAME: podstatus_db
@@ -41,17 +54,20 @@ services:
       DB_PASSWORD: podstatuspass
       CHECK_INTERVAL_SECONDS: 30
     depends_on:
-      - db
+      backend:
+        condition: service_healthy
 
   frontend:
     build:
       context: ./frontend
     image: podstatus-frontend
     container_name: podstatus-frontend
+    restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
-      - "8090:80"
+      - "8090:8080"
 
 volumes:
   podstatus-db-data:

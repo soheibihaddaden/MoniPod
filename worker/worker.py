@@ -4,7 +4,7 @@ import requests
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
-DB_HOST = os.getenv("DB_HOST", "podstatus-db")
+DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_NAME = os.getenv("DB_NAME", "podstatus_db")
 DB_USER = os.getenv("DB_USER", "podstatus")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "podstatuspass")

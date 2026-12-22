@@ -1,5 +1,7 @@
 import os
 import time
+from urllib.parse import urlparse
+
 import requests
 from flask import Flask, jsonify, request
 import psycopg2
@@ -60,6 +62,28 @@ def init_db():
     conn.close()
 
 
+def wait_for_db(retries=30, delay=2):
+    """Attend que PostgreSQL accepte les connexions (il démarre après l'API au premier lancement)."""
+    for attempt in range(1, retries + 1):
+        try:
+            get_db_connection().close()
+            return
+        except psycopg2.OperationalError:
+            if attempt == retries:
+                raise
+            print(f"[backend] Base pas encore prête ({attempt}/{retries})", flush=True)
+            time.sleep(delay)
+
+
+def is_http_url(url):
+    """Vérifie que l'URL est complète (http:// ou https:// + nom d'hôte)."""
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+
+
 def fetch_active_services():
     """Retourne la liste des services actifs à checker."""
     conn = get_db_connection()
@@ -118,7 +142,9 @@ def create_service():
     Crée un nouveau service à monitorer.
     JSON attendu : { "name": "...", "url": "...", "is_active": true }
     """
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "a JSON object is required"}), 400
 
     name = data.get("name")
     url = data.get("url")
@@ -126,6 +152,10 @@ def create_service():
 
     if not name or not url:
         return jsonify({"error": "name and url are required"}), 400
+    if not isinstance(name, str) or not isinstance(url, str) or not isinstance(is_active, bool):
+        return jsonify({"error": "name and url must be strings, is_active a boolean"}), 400
+    if not is_http_url(url):
+        return jsonify({"error": "url must start with http:// or https://"}), 400
 
     conn = get_db_connection()
     cur = conn.cursor()
@@ -241,6 +271,7 @@ def service_checks(service_id):
     Paramètre optionnel : ?limit=50
     """
     limit = request.args.get("limit", default=50, type=int)
+    limit = max(1, min(limit, 500))
 
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -262,5 +293,6 @@ def service_checks(service_id):
 
 if __name__ == "__main__":
     # On initialise la DB au démarrage du conteneur
+    wait_for_db()
     init_db()
     app.run(host="0.0.0.0", port=8002)
