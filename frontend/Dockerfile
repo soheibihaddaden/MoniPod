@@ -7,6 +7,9 @@ COPY nginx.conf /etc/nginx/nginx.conf
 # Copier les pages HTML
 COPY index.html /usr/share/nginx/html/index.html
 
+# Utilisateur "nginx" de l'image
+USER 101
+
 EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]
